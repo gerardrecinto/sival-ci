@@ -1,0 +1,21 @@
+// Scripted pipeline. All logic lives in the shared library under vars/.
+@Library('sival') _
+
+properties([
+    parameters([
+        string(name: 'CHANGE', defaultValue: '', description: 'Gerrit change number'),
+        string(name: 'PATCHSET', defaultValue: '1', description: 'Patch set'),
+        string(name: 'REF', defaultValue: '', description: 'Gerrit ref, refs/changes/NN/CHANGE/PS'),
+        string(name: 'BAD', defaultValue: '', description: 'Test that really fails (demo of a bad change)'),
+        string(name: 'SEED', defaultValue: '1'),
+    ]),
+    buildDiscarder(logRotator(numToKeepStr: '30')),
+    disableConcurrentBuilds(abortPrevious: false),
+])
+
+node {
+    sivalRegress(change: params.CHANGE, patchset: params.PATCHSET, ref: params.REF, bad: params.BAD,
+        seed: params.SEED, boards: 4,
+        gerritUrl: env.GERRIT_URL, gerritUser: env.GERRIT_USER, gerritPassword: env.GERRIT_PASSWORD,
+        kafkaUrl: env.KAFKA_URL)
+}

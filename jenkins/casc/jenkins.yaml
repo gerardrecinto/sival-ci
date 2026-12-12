@@ -1,0 +1,40 @@
+jenkins:
+  systemMessage: "sival-ci demo controller. Configured by JCasC, nothing was clicked."
+  numExecutors: 4
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD:-admin}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+unclassified:
+  globalLibraries:
+    libraries:
+      - name: "sival"
+        defaultVersion: "main"
+        implicit: false
+        retriever:
+          modernSCM:
+            scm:
+              git:
+                remote: "/opt/sival/lib"
+jobs:
+  - script: >
+      pipelineJob('regress') {
+        parameters {
+          stringParam('CHANGE', '')
+          stringParam('PATCHSET', '1')
+          stringParam('REF', '')
+          stringParam('BAD', '')
+          stringParam('SEED', '1')
+        }
+        definition {
+          cps {
+            script(new File('/opt/sival/Jenkinsfile').text)
+            sandbox(true)
+          }
+        }
+      }

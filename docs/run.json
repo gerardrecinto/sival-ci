@@ -1,0 +1,43 @@
+{
+ "builds": [
+  {
+   "change": 2,
+   "subject": "Skip ECC scrub on warm boot",
+   "jenkins_build": 1,
+   "jenkins_result": "FAILURE",
+   "status": "FAILURE",
+   "duration_s": 43.3,
+   "vote": -1
+  },
+  {
+   "change": 1,
+   "subject": "Raise boot timeout for rev B silicon",
+   "jenkins_build": 2,
+   "jenkins_result": "SUCCESS",
+   "status": "SUCCESS",
+   "duration_s": 48.4,
+   "vote": 1
+  }
+ ],
+ "categories": [
+  [
+   "test.assertion",
+   4
+  ]
+ ],
+ "flaky": [
+  [
+   "thermal.sensor",
+   8
+  ],
+  [
+   "pcie.hotplug",
+   6
+  ]
+ ],
+ "events": {
+  "total": 216,
+  "tests": 210
+ },
+ "gerrit_version": "3.11.1"
+}

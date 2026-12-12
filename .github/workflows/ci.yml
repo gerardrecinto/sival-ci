@@ -1,0 +1,63 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m unittest discover -s tests -v
+      - name: Retention and capacity on real files
+        run: |
+          mkdir -p /tmp/art/feature /tmp/art/release
+          for i in 1 2 3 4 5 6 7 8; do mkdir -p /tmp/art/feature/b$i; head -c 1000 /dev/zero > /tmp/art/feature/b$i/x.bin; touch -d "$((i*5)) days ago" /tmp/art/feature/b$i; done
+          python -m sival retention /tmp/art --keep-last 3 --max-age-days 14
+          printf '0,100000000000\n86400,105000000000\n172800,110000000000\n' > /tmp/use.csv
+          python -m sival capacity /tmp/use.csv --capacity-gb 200
+  groovy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the shared library and the Jenkinsfile
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq groovy
+          for f in jenkins/vars/*.groovy jenkins/Jenkinsfile; do groovy -e "new GroovyShell().parse(new File('$f'))" && echo "parsed $f"; done
+  salt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Render the state tree with salt-call (no changes applied)
+        run: |
+          pip install -q "salt==3007.*"
+          mkdir -p /tmp/s && cp -r salt /tmp/s/srv && mkdir -p /tmp/s/cache /tmp/s/conf
+          printf 'root_dir: /tmp/s\nfile_roots:\n  base: [/tmp/s/srv]\npillar_roots:\n  base: [/tmp/s/srv/pillar]\ncachedir: /tmp/s/cache\n' > /tmp/s/conf/minion
+          printf 'base:\n  "*":\n    - jenkins_agent\n' > /tmp/s/srv/pillar/top.sls
+          salt-call --local -c /tmp/s/conf --log-level=warning state.show_sls jenkins_agent | tee /tmp/render.txt
+          grep -q jenkins-agent-service /tmp/render.txt
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerrit, Jenkins and Redpanda, end to end
+        run: scripts/demo.sh
+      - name: Check the outcome
+        run: |
+          grep -q '"result": "SUCCESS"' out-watch.json
+          python3 - <<'PY'
+          import json, sqlite3
+          db = sqlite3.connect("sival.db")
+          builds = dict(db.execute("select change, status from events where kind='build'").fetchall())
+          assert builds == {"1": "SUCCESS", "2": "FAILURE"}, builds
+          print("store agrees with the votes:", builds)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: dashboard, path: "dashboard.html\nout-watch.json" }
+      - if: failure()
+        run: docker compose logs --tail=80

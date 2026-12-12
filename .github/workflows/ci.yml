@@ -24,7 +24,9 @@ jobs:
       - name: Compile the shared library and the Jenkinsfile
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq groovy
-          for f in jenkins/vars/*.groovy jenkins/Jenkinsfile; do groovy -e "new GroovyShell().parse(new File('$f'))" && echo "parsed $f"; done
+          # the @Library line only resolves inside Jenkins, so drop it for a syntax check
+          sed '/^@Library/d' jenkins/Jenkinsfile > /tmp/Jenkinsfile.groovy
+          for f in jenkins/vars/*.groovy /tmp/Jenkinsfile.groovy; do groovy -e "new GroovyShell().parse(new File('$f'))" && echo "parsed $f"; done
   salt:
     runs-on: ubuntu-latest
     steps:

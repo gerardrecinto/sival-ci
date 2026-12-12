@@ -14,7 +14,7 @@ scripts/demo.sh      # Docker, about 3 GB free; first run builds the Jenkins ima
 open dashboard.html
 ```
 
-The script starts the three services, creates a Verified label and a project in Gerrit, pushes two changes (one clean, one that really fails `dma.copy`), lets Jenkins run both, reads the events back out of Kafka into SQLite twice, and prints the votes it wrote to Gerrit. Without Docker, `python3 -m unittest discover -s tests` runs 14 tests on the standard library alone.
+The script starts the three services, creates a Verified label and a project in Gerrit, pushes two changes (one clean, one that really fails `dma.copy`), lets Jenkins run both, reads the events back out of Kafka into SQLite twice, and prints the votes it wrote to Gerrit. The demo logins (`admin` / `admin` for Jenkins, `admin` / `sival-demo` for Gerrit) are for localhost only. Without Docker, `python3 -m unittest discover -s tests` runs 14 tests on the standard library alone.
 
 ## What is in it
 
